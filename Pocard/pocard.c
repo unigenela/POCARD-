@@ -88,7 +88,7 @@ int64_t modPow_LtoR(int64_t base, int64_t exp, int64_t mod) {
 }
 
 unsigned long long encrypt_decrypt(unsigned long long data, int key) {
-    return modPow_LtoR(data, (unsigned long long)key, 1024);
+    return modPow_LtoR(data, (unsigned long long)key, 667);
 }
 
 // 3. 덱 초기화
@@ -145,7 +145,8 @@ void sra_distribute_fairly(CryptoCard deck[], Player players[], int num_players,
         data = encrypt_decrypt(data, players[p].key);
     }
     // 마지막으로 본인이 복호화하여 내용 확인
-    players[target_idx].hand_ranks[slot] = (int)encrypt_decrypt(data, players[target_idx].key);
+    players[target_idx].hand_ranks[slot] = (int)(encrypt_decrypt(data, players[target_idx].key) % 13) + 1;
+    printf("[%s]님, 가져간 카드: [%d]\n", players[target_idx].name, players[target_idx].hand_ranks[slot]);
 }
 
 // 6. 결과 계산
@@ -212,15 +213,6 @@ int main() {
             }
             int choice;
 
-            // 카드 분배 (SRA 방식)
-            for (int i = 0; i < active_count; i++) {
-                int p_idx = active_indices[i];
-                sra_distribute_fairly(deck, players, num_players, p_idx, 0);
-                sra_distribute_fairly(deck, players, num_players, p_idx, 1);
-                players[p_idx].round_res = calculate_result(r, players[p_idx].hand_ranks, ref_val);
-                if (r != 4) printf(">> 확인된 카드: %d, %d\n", players[p_idx].hand_ranks[0], players[p_idx].hand_ranks[1]);
-            }
-
             printf("[%s]님 참여? (1:참여, 0:포기 / 잔여 %d점): ", players[i].name, players[i].points);
             scanf("%d", &choice);
             if (choice == 1) {
@@ -229,6 +221,15 @@ int main() {
                 active_indices[active_count++] = i;
             }
             else players[i].is_active = 0;
+        }
+
+        // 카드 분배 (SRA 방식)
+        for (int i = 0; i < active_count; i++) {
+            int p_idx = active_indices[i];
+            sra_distribute_fairly(deck, players, num_players, p_idx, 0);
+            sra_distribute_fairly(deck, players, num_players, p_idx, 1);
+            players[p_idx].round_res = calculate_result(r, players[p_idx].hand_ranks, ref_val);
+            if (r != 4) printf(">> 확인된 카드: %d, %d\n", players[p_idx].hand_ranks[0], players[p_idx].hand_ranks[1]);
         }
 
         if (active_count == 0) continue;
